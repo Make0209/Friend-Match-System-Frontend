@@ -3,6 +3,7 @@ import Team from "../pages/Team.vue";
 import User from "../pages/User.vue";
 import Search from "../pages/Search.vue";
 import UserEdit from "../pages/UserEdit.vue";
+import SearchResult from "../pages/SearchResult.vue";
 
 const routes = [
     {path: '/', component: Index},
@@ -10,6 +11,7 @@ const routes = [
     {path: '/user', component: User},
     {path: '/search', component: Search},
     {path: '/edit', component: UserEdit},
+    {path: '/userlist', component: SearchResult},
 ]
 
 export default routes;

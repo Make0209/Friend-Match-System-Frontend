@@ -1,7 +1,9 @@
 <script setup lang="ts">
 
 import {ref} from 'vue';
+import {useRouter} from "vue-router";
 
+const router = useRouter();
 const searchText = ref('');
 const activeIds = ref([]);
 const activeIndex = ref(0);
@@ -47,6 +49,16 @@ const tagClose = (tag) => {
   })
 }
 
+const doSearch = () => {
+  // console.log(activeIds.value);
+  router.push({
+    path:'/userlist',
+    query: {
+      tags: activeIds.value,
+      searchText: searchText.value
+    }
+  })
+}
 </script>
 
 <!-- 搜索页面 -->
@@ -72,9 +84,9 @@ const tagClose = (tag) => {
         v-model:main-active-index="activeIndex"
         :items="tagList"
     />
-
-
+    <van-button type="primary" @click="doSearch()">搜 索</van-button>
   </div>
+
 </template>
 
 <style scoped>
