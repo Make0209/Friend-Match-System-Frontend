@@ -10,8 +10,8 @@ const activeIndex = ref(0);
 const originTagList = [{
   text: '性别',
   children: [
-    {text: '男', id: '男'},
-    {text: '女', id: '女'},
+    {text: '男', id: '0'},
+    {text: '女', id: '1'},
   ],
 }, {
   text: '年级',
@@ -52,7 +52,7 @@ const tagClose = (tag) => {
 const doSearch = () => {
   // console.log(activeIds.value);
   router.push({
-    path:'/userlist',
+    path: '/userlist',
     query: {
       tags: activeIds.value,
       searchText: searchText.value
@@ -79,12 +79,15 @@ const doSearch = () => {
       </van-tag>
     </van-space>
     <van-divider content-position="left">未选标签</van-divider>
+
     <van-tree-select
         v-model:active-id="activeIds"
         v-model:main-active-index="activeIndex"
         :items="tagList"
     />
-    <van-button type="primary" @click="doSearch()">搜 索</van-button>
+  </div>
+  <div style="margin-top: 16px;">
+    <van-button type="primary" @click="doSearch()" block style="width: 292px; margin: 0 auto">搜 索</van-button>
   </div>
 
 </template>

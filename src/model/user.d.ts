@@ -12,5 +12,11 @@ export type UserType = {
     phone: string; // 电话
     createTime: Date; // 创建时间，Date 通常以字符串形式从后端传递
     userRole: number; // 用户类型，0-普通用户，1-管理员
+    profile?: string;
     tags: string[];
 };
+
+export type LoginUserType = {
+    userAccount: string;
+    userPassword: string;
+}

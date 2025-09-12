@@ -30,12 +30,12 @@ const onClickRight = () => {
     <router-view/>
   </div>
 
-
   <van-tabbar route>
     <van-tabbar-item to="/" icon="home-o">主页</van-tabbar-item>
     <van-tabbar-item to="/team" icon="friends-o">队伍</van-tabbar-item>
     <van-tabbar-item to="/user" icon="user-o">个人</van-tabbar-item>
   </van-tabbar>
+
 
 </template>
 

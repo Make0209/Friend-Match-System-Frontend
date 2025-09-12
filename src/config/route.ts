@@ -4,6 +4,8 @@ import User from "../pages/User.vue";
 import Search from "../pages/Search.vue";
 import UserEdit from "../pages/UserEdit.vue";
 import SearchResult from "../pages/SearchResult.vue";
+import Login from "../pages/Login.vue";
+import Register from "../pages/Register.vue";
 
 const routes = [
     {path: '/', component: Index},
@@ -12,6 +14,8 @@ const routes = [
     {path: '/search', component: Search},
     {path: '/edit', component: UserEdit},
     {path: '/userlist', component: SearchResult},
+    {path: '/login', component: Login},
+    {path: '/register', component: Register},
 ]
 
 export default routes;

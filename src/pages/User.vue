@@ -11,6 +11,7 @@ const user = {
   email: '1489512614@qq.com', // 邮箱
   phone: '123456789', // 电话
   createTime: new Date(), // 创建时间，Date 通常以字符串形式从后端传递
+  profile:'这个人什么都没有说',
   tags: ["大一", "大二", "Java"]
 }
 
@@ -32,6 +33,7 @@ const toEdit = (key: string, keyName: string, currentValue: string) => {
   <van-cell-group inset>
     <div class="user-info">
       <img :src="user.avatarUrl" alt="用户头像" class="avatar">
+      <p style="font-size: 15px;color: gray">{{user.profile}}</p>
     </div>
     <van-cell title="昵称" value="内容" is-link @click="toEdit('username','昵称' ,user.username)">
       <template #value>
