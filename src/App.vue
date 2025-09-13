@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import {onMounted, ref} from "vue";
+import {onMounted} from "vue";
 import myAxios from "./plugins/MyAxios.ts";
 import {showToast} from "vant";
 import {useRouter} from "vue-router";
@@ -9,10 +9,11 @@ import {isLogin} from "./store/login.ts";
 const router = useRouter();
 onMounted(async () => {
   try {
-    const response = await myAxios.get('/user/current')
+    const response = await myAxios.get('/user/islogin')
     showToast("请求成功！");
-    if (response.data.code !== 40100) {
+    if (response.data.code !== 40100 && response.data.data === true) {
       console.log(response.data);
+      isLogin.value = true;
       // 如果已登录且当前在登录页面，跳转到首页
       if (router.currentRoute.value.path === '/login' || router.currentRoute.value.path === '/register') {
         await router.push('/');

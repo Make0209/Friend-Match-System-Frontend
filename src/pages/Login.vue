@@ -63,10 +63,10 @@ const goToRegister = () => {
           <van-cell-group inset class="form-group">
             <van-field
                 v-model="username"
-                name="用户名"
-                label="用户名"
-                placeholder="请输入用户名"
-                :rules="[{ required: true, message: '请填写用户名' }]"
+                name="账号"
+                label="账号"
+                placeholder="请输入账号"
+                :rules="[{ required: true, message: '请填写账号' }]"
                 class="form-field"
             />
             <van-field

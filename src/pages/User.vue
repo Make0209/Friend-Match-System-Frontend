@@ -40,7 +40,7 @@ const toEdit = (key: string, keyName: string, currentValue: string) => {
         {{ user.username }}
       </template>
     </van-cell>
-    <van-cell title="账号" value="内容" is-link @click="toEdit('userAccount','账号' ,user.userAccount)">
+    <van-cell title="账号" value="内容">
       <template #value>
         {{ user.userAccount }}
       </template>
@@ -56,7 +56,7 @@ const toEdit = (key: string, keyName: string, currentValue: string) => {
         {{ user.email }}
       </template>
     </van-cell>
-    <van-cell title="注册时间" value="内容" is-link>
+    <van-cell title="注册时间" value="内容">
       <template #value>
         {{ user.createTime.toLocaleDateString() }}
       </template>
