@@ -7,16 +7,18 @@ import BasicLayout from "./layouts/BasicLayout.vue";
 import {isLogin} from "./store/login.ts";
 
 const router = useRouter();
+
+
 onMounted(async () => {
   try {
     const response = await myAxios.get('/user/islogin')
-    showToast("请求成功！");
+    // showToast("请求成功！");
     if (response.data.code !== 40100 && response.data.data === true) {
-      console.log(response.data);
+      console.log(response);
       isLogin.value = true;
       // 如果已登录且当前在登录页面，跳转到首页
       if (router.currentRoute.value.path === '/login' || router.currentRoute.value.path === '/register') {
-        await router.push('/');
+        await router.replace('/');
       }
     } else {
       // 未登录，跳转到登录页
@@ -39,4 +41,8 @@ onMounted(async () => {
 
 
 <style scoped>
+.my-toast {
+  bottom: 10px !important;  /* 调整到更低的位置 */
+}
+
 </style>

@@ -8,24 +8,26 @@ import {isLogin} from "../store/login.ts";
 const username = ref<string>('');
 const password = ref<string>('');
 const router = useRouter();
+showToast({
+  message: '加载成功',
+  position: 'bottom'   // 可选值：'top' | 'middle' | 'bottom'
+});
 const onSubmit = async () => {
   try {
     const response = await myAxios.post('/user/login', {
       userAccount: username.value,
       userPassword: password.value
     });
-
     showToast("请求成功！");
     if (response.data.code === 0) {
       isLogin.value = true;
-      await router.push('/');
-
+      await router.replace('/');
     } else {
       showToast("登录失败！账号或密码错误，请重新登录！");
     }
   } catch (error) {
     showToast("请求失败！");
-    await router.push('/login');
+    await router.replace('/login');
   }
 };
 

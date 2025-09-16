@@ -1,17 +1,37 @@
 <script setup lang="ts">
 import {useRoute} from "vue-router";
 import {ref} from "vue";
+import myAxios from "../plugins/MyAxios.ts";
+import {showToast} from "vant";
 
 const route = useRoute();
-const onSubmit = (values) => {
-  console.log('submit', values);
-};
-
 const editUser = ref({
   key: (route.query.key as string) || '',
   keyName: (route.query.keyName as string) || '',
   currentValue: (route.query.currentValue as string) || '',
 })
+const onSubmit = async () => {
+  const res = await myAxios("/user/current");
+  const currentUserId = res.data?.data?.id;
+  const reponse = await myAxios.post("/user/update",{
+    // 动态语法，根据key的名称，变量名也随之变化
+    id: currentUserId,
+    [editUser.value.key]:editUser.value.currentValue,
+  })
+  if (reponse.data?.data === true) {
+    showToast({
+      message:'修改成功！',
+      icon:'success'
+    })
+  } else {
+    showToast({
+      message: reponse.data?.data?.message,
+      icon:'warning'
+    })
+  }
+};
+
+
 
 </script>
 

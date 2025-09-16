@@ -9,6 +9,7 @@ const onClickLeft = () => {
 const onClickRight = () => {
   router.push('/search');
 };
+
 </script>
 
 <template>
