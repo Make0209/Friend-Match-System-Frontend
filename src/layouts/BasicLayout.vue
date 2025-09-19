@@ -13,14 +13,14 @@ const onClickRight = () => {
 </script>
 
 <template>
-  <div id="container">
+  <div id="container" style="margin-top: 45px">
     <van-nav-bar
         title="标题"
         left-arrow
         @click-left="onClickLeft"
         @click-right="onClickRight"
         clickable
-
+        fixed
     >
       <template #right>
         <van-icon name="search" size="18"/>
@@ -31,11 +31,14 @@ const onClickRight = () => {
     <router-view/>
   </div>
 
-  <van-tabbar route>
-    <van-tabbar-item to="/" icon="home-o">主页</van-tabbar-item>
-    <van-tabbar-item to="/team" icon="friends-o">队伍</van-tabbar-item>
-    <van-tabbar-item to="/user" icon="user-o">个人</van-tabbar-item>
-  </van-tabbar>
+  <div style="margin-top: 45px">
+    <van-tabbar route fixed>
+      <van-tabbar-item to="/" icon="home-o">主页</van-tabbar-item>
+      <van-tabbar-item to="/team" icon="friends-o">队伍</van-tabbar-item>
+      <van-tabbar-item to="/user" icon="user-o">个人</van-tabbar-item>
+    </van-tabbar>
+  </div>
+
 
 
 </template>
