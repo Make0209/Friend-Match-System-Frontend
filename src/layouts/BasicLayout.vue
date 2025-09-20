@@ -1,21 +1,38 @@
 <script setup lang="ts">
-import {useRouter} from "vue-router";
+import { computed } from 'vue'
+import { useRouter, useRoute } from "vue-router"
 
-// 添加类型声明
-const router = useRouter();
+const router = useRouter()
+const route = useRoute()
+
+// 定义页面标题映射
+const pageTitles: Record<string, string> = {
+  '/': '首页',
+  '/team': '队伍',
+  '/user': '个人中心',
+  '/search': '搜索',
+  '/edit': '编辑资料',
+  '/userlist': '用户列表'
+}
+
+// 使用计算属性动态获取标题
+const title = computed(() => {
+  return pageTitles[route.path] || '默认标题'
+})
+
 const onClickLeft = () => {
-  router.back();
-};
-const onClickRight = () => {
-  router.push('/search');
-};
+  router.back()
+}
 
+const onClickRight = () => {
+  router.push('/search')
+}
 </script>
 
 <template>
   <div id="container" style="margin-top: 45px">
     <van-nav-bar
-        title="标题"
+        :title="title"
         left-arrow
         @click-left="onClickLeft"
         @click-right="onClickRight"
@@ -25,7 +42,6 @@ const onClickRight = () => {
       <template #right>
         <van-icon name="search" size="18"/>
       </template>
-
     </van-nav-bar>
 
     <router-view/>
@@ -38,12 +54,4 @@ const onClickRight = () => {
       <van-tabbar-item to="/user" icon="user-o">个人</van-tabbar-item>
     </van-tabbar>
   </div>
-
-
-
 </template>
-
-<style scoped>
-
-
-</style>

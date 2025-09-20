@@ -9,7 +9,12 @@ const userList = ref<UserType[]>([]);
 
 onMounted(async () => {
   try {
-    const response = await myAxios.get('/user/recommend')
+    const response = await myAxios.get('/user/recommend', {
+      params: {
+        current: 1,
+        size: 10
+      }
+    })
     // console.log(response);
     showToast("请求成功！");
 

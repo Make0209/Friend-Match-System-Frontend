@@ -31,9 +31,9 @@ const props = defineProps<UserCardProps>();
 
 <style scoped>
 .goods-card {
-  margin: 10px;
   background-color: rgba(171, 179, 183, 0.34);
   border-radius: 10px;
+  margin: 3px 10px 10px;
 }
 
 .delete-button {
