@@ -1,18 +1,19 @@
-import { createApp } from 'vue'
+import {createApp} from 'vue'
+import 'vant/lib/index.css'
+import './styles/global.css';
 import App from './App.vue'
 // 全量引入 Vant 和样式
-import Vant from 'vant'
-import 'vant/lib/index.css'
-import { createMemoryHistory, createRouter } from 'vue-router'
+import Vant, {showToast} from 'vant'
+import {createMemoryHistory, createRouter} from 'vue-router'
 import routes from "./config/route.ts"
 import myAxios from "./plugins/MyAxios.ts"
-import { showToast } from "vant"
-import { isLogin } from "./store/login.ts"
+import {isLogin} from "./store/login.ts"
 
 const router = createRouter({
     history: createMemoryHistory(),
     routes,
 })
+
 
 // 不需要登录验证的页面
 const publicPages = ['/login', '/register']
@@ -46,6 +47,8 @@ router.beforeEach(async (to, from, next) => {
         next('/login')
     }
 })
+
+
 
 const app = createApp(App)
 app.use(Vant)

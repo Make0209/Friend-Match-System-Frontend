@@ -1,14 +1,22 @@
-import {defineConfig} from 'vite'
-import vue from '@vitejs/plugin-vue'
-import Components from 'unplugin-vue-components/vite';
-import {VantResolver} from 'unplugin-vue-components/resolvers';
+import { defineConfig } from 'vite';
+import vue from '@vitejs/plugin-vue';
+import { resolve } from 'path';
 
-// https://vite.dev/config/
 export default defineConfig({
-    plugins: [
-        vue(),
-        Components({
-            resolvers: [VantResolver()],
-        }),
-    ]
-})
+    plugins: [vue()],
+    resolve: {
+        alias: {
+            '@': resolve(__dirname, 'src')
+        }
+    },
+    build: {
+        cssCodeSplit: false, // 关键：禁用 CSS 代码分割
+        rollupOptions: {
+            output: {
+                manualChunks: {
+                    'vant-base': ['vant'],
+                }
+            }
+        }
+    }
+});

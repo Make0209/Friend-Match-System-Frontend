@@ -1,0 +1,19 @@
+/* 全局样式文件 */
+
+/* 只设置层级，不干扰显示/隐藏逻辑 */
+.van-toast {
+    z-index: 10001 !important;
+}
+
+/* 调整其他组件层级 */
+.van-popup {
+    z-index: 2000 !important;
+}
+
+.van-overlay {
+    z-index: 1999 !important;
+}
+
+.van-floating-bubble {
+    z-index: 900 !important;
+}
