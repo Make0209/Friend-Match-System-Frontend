@@ -6,19 +6,19 @@ const router = useRouter()
 const route = useRoute()
 
 // 定义页面标题映射
-const pageTitles: Record<string, string> = {
-  '/': '首页',
-  '/team': '队伍',
-  '/user': '个人中心',
-  '/search': '搜索',
-  '/edit': '编辑资料',
-  '/userlist': '用户列表'
-}
+// const pageTitles: Record<string, string> = {
+//   '/': '首页',
+//   '/team': '队伍',
+//   '/user': '个人中心',
+//   '/search': '搜索',
+//   '/edit': '编辑资料',
+//   '/userlist': '用户列表',
+//   '/team/detail/:id':'队伍详情'
+// }
 
 // 使用计算属性动态获取标题
-const title = computed(() => {
-  return pageTitles[route.path] || '默认标题'
-})
+const title = computed(() => route.meta.title || '默认标题')
+
 
 const onClickLeft = () => {
   router.back()

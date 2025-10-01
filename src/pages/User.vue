@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import {useRouter} from "vue-router";
-import {onMounted, ref, computed} from "vue";
+import {computed, onMounted, ref} from "vue";
 import myAxios from "../plugins/MyAxios.ts";
+import {showToast} from 'vant';
 
 const router = useRouter()
 const toEdit = (key: string, keyName: string, currentValue: string) => {
@@ -35,13 +36,36 @@ const user = computed(() => ({
   profile: currentUser.value.profile,
   tags: currentUser.value.tags ? JSON.parse(currentUser.value.tags) : []
 }));
+
+const logoutLoading = ref(false);
+
+const logout = async () => {
+  try {
+    logoutLoading.value = true;
+    const res = await myAxios.post("/user/outLogin");
+    if (res.data?.code === 0) {
+      showToast("注销成功");
+      // 刷新页面，触发登录状态检查
+      window.location.reload();
+    } else {
+      showToast(res.data?.description || "注销失败");
+    }
+  } catch (error) {
+    console.error(error);
+    showToast("网络错误");
+  } finally {
+    logoutLoading.value = false;
+  }
+};
+
+
 </script>
 
 <template>
   <div class="user-container">
     <van-cell-group inset>
       <div class="user-info">
-        <img :src="user.avatarUrl" alt="用户头像" class="avatar">
+        <img :src="user.avatarUrl || 'src/assets/vue.svg'" alt="用户头像" class="avatar">
         <p style="color: gray;">{{ user.profile }}</p>
       </div>
       <van-cell title="昵称" value="内容" is-link @click="toEdit('username','昵称', user.username)">
@@ -79,6 +103,20 @@ const user = computed(() => ({
         </template>
       </van-cell>
     </van-cell-group>
+    <!-- 注销按钮 -->
+    <div class="action-area">
+      <van-button
+          type="danger"
+          block
+          round
+          :loading="logoutLoading"
+          @click="logout"
+          icon="replay"
+      >
+        注销登录
+      </van-button>
+
+    </div>
   </div>
 </template>
 
@@ -101,4 +139,9 @@ const user = computed(() => ({
 .avatar:hover {
   transform: scale(1.05);
 }
+
+.action-area {
+  margin: 24px 16px;
+}
+
 </style>

@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { reactive, ref, watch, onMounted, onUnmounted } from "vue";
-import { showToast } from 'vant';
+import {reactive, ref, watch, onMounted, onUnmounted} from "vue";
+import {showToast} from 'vant';
 import myAxios from "../plugins/MyAxios.ts";
+import {useRouter} from "vue-router";
 
 const TABBAR_HEIGHT = 50;
 const BUBBLE_SIZE = 48;
@@ -13,6 +14,16 @@ const joinRequest = ref<JoinTeamRequest>({
   teamId: 0,
   password: ''
 })
+const router = useRouter();
+
+// 查看队伍详情
+// 查看队伍详情
+// 查看队伍详情
+const viewTeamDetail = (teamId: number) => {
+  router.push(`/team/detail/${teamId}`);
+};
+// 记录每个队伍按钮的加载状态
+const btnLoadingMap = reactive<Record<number, boolean>>({});
 
 // 定义类型
 interface UserVO {
@@ -39,10 +50,120 @@ interface JoinTeamRequest {
   password?: string;
 }
 
-
 // 弹窗 & 密码
 const showPwdPopup = ref(false);
 const password = ref('');
+
+// 创建队伍相关
+const showCreatePopup = ref(false);
+const createTeamForm = reactive({
+  name: '',
+  description: '',
+  maxNum: 5,
+  status: 0,
+  password: '',
+  expireTime: ''
+});
+const createLoading = ref(false);
+
+// 日历选择器
+const showCalendar = ref(false);
+
+// 确认选择日期
+const onCalendarConfirm = (value: Date) => {
+  createTeamForm.expireTime = formatDateTimeForBackend(value);
+  showCalendar.value = false;
+};
+
+// 格式化日期时间为后端需要的格式（设置为当天23:59:59）
+const formatDateTimeForBackend = (date: Date) => {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}T23:59:59`;
+};
+
+// 格式化日期用于显示
+const formatDateForDisplay = (dateStr: string) => {
+  if (!dateStr) return '';
+  const date = new Date(dateStr);
+  return `${date.getFullYear()}/${date.getMonth() + 1}/${date.getDate()}`;
+};
+
+// 打开创建队伍弹窗
+const openCreatePopup = () => {
+  // 重置表单
+  createTeamForm.name = '';
+  createTeamForm.description = '';
+  createTeamForm.maxNum = 5;
+  createTeamForm.status = 0;
+  createTeamForm.password = '';
+  createTeamForm.expireTime = '';
+  showCreatePopup.value = true;
+};
+
+// 创建队伍
+const createTeam = async () => {
+  // 表单验证
+  if (!createTeamForm.name.trim()) {
+    showToast('请输入队伍名称');
+    return;
+  }
+  if (createTeamForm.name.length > 20) {
+    showToast('队伍名称不能超过20个字符');
+    return;
+  }
+  if (createTeamForm.description && createTeamForm.description.length > 512) {
+    showToast('队伍描述不能超过512个字符');
+    return;
+  }
+  if (!createTeamForm.maxNum || createTeamForm.maxNum < 1) {
+    showToast('请输入有效的最大人数');
+    return;
+  }
+  if (createTeamForm.maxNum > 20) {
+    showToast('队伍人数上限为20');
+    return;
+  }
+  if (createTeamForm.status === 1) {
+    if (!createTeamForm.password || !/^\d{6}$/.test(createTeamForm.password)) {
+      showToast('私有队伍密码必须为6位数字');
+      return;
+    }
+  }
+  if (createTeamForm.status === 0 && createTeamForm.password) {
+    showToast('公开队伍不能设置密码');
+    return;
+  }
+  if (!createTeamForm.expireTime) {
+    showToast('请选择过期时间');
+    return;
+  }
+
+  // 检查过期时间是否晚于当前时间
+  const expireDate = new Date(createTeamForm.expireTime);
+  if (expireDate <= new Date()) {
+    showToast('过期时间必须晚于当前时间');
+    return;
+  }
+
+  createLoading.value = true;
+  try {
+    const res = await myAxios.post('/team/add', createTeamForm);
+    if (res.data.code === 0) {
+      showToast('创建成功');
+      showCreatePopup.value = false;
+      getTeamList();
+    } else {
+      showToast(res.data.description || res.data.message || '创建失败');
+    }
+  } catch (error) {
+    showToast('网络错误');
+    console.error(error);
+  } finally {
+    createLoading.value = false;
+  }
+};
 
 // 打开密码弹窗
 const showPopup = () => {
@@ -50,9 +171,23 @@ const showPopup = () => {
   showPwdPopup.value = true;
 };
 
-// 加入队伍（status=0 直接加入，status=1 弹窗输入密码）
 const joinTeam = (status: number, teamId: number) => {
+  // 先找到队伍对象
+  const team = teamList.value.find(t => t.id === teamId);
+  if (!team) {
+    showToast('队伍不存在');
+    return;
+  }
+
+  // 先判断当前用户是否已加入
+  const currentUserId = 1; // TODO: 替换成实际当前用户ID
+  if (team.userVOList?.some(user => user.id === currentUserId)) {
+    showToast('您已加入该队伍，无法重复加入');
+    return;
+  }
+
   if (status === 0) {
+    btnLoadingMap[teamId] = true;
     joinRequest.value = { teamId };
     myAxios.post('/team/join', joinRequest.value)
         .then(res => {
@@ -60,20 +195,23 @@ const joinTeam = (status: number, teamId: number) => {
             showToast('加入成功');
             getTeamList();
           } else {
-            // 优先展示 description，其次 message，最后兜底"加入失败"
             showToast(res.data.description || res.data.message || '加入失败');
           }
         })
         .catch(() => {
           showToast('网络错误');
+        })
+        .finally(() => {
+          btnLoadingMap[teamId] = false;
         });
-
   } else {
     // 私有队伍：先记录 teamId，然后弹窗要求输入密码
     joinRequest.value = { teamId };
     showPopup();
   }
 };
+
+
 
 // 确认带密码加入
 const confirmJoinWithPwd = async () => {
@@ -83,6 +221,7 @@ const confirmJoinWithPwd = async () => {
   }
   joinRequest.value.password = password.value;
   try {
+    btnLoadingMap[joinRequest.value.teamId] = true;
     const res = await myAxios.post('/team/join', joinRequest.value);
     if (res.data.code === 0) {
       showToast('加入成功');
@@ -91,13 +230,12 @@ const confirmJoinWithPwd = async () => {
     } else {
       showToast(res.data.description || res.data.message || '加入失败');
     }
-
   } catch (e) {
     showToast('网络错误');
+  } finally {
+    btnLoadingMap[joinRequest.value.teamId] = false;
   }
 };
-
-
 
 // 获取队伍列表
 const getTeamList = async () => {
@@ -160,7 +298,7 @@ watch(
     () => {
       limitPosition();
     },
-    { deep: true }
+    {deep: true}
 );
 
 // 监听窗口大小变化
@@ -181,12 +319,14 @@ onUnmounted(() => {
 
 <template>
   <div class="team-page">
+    <!-- 浮动气泡 - 点击打开创建队伍弹窗 -->
     <van-floating-bubble
         v-model:offset="state.offset"
         axis="y"
         icon="plus"
         :gap="21"
         magnetic="x"
+        @click="openCreatePopup"
     />
 
     <van-pull-refresh v-model="loading" @refresh="getTeamList">
@@ -225,14 +365,31 @@ onUnmounted(() => {
           </template>
         </van-cell>
 
-        <van-cell title="创建时间" :value="formatDate(team.createTime)" />
-        <van-cell title="过期时间" :value="formatDate(team.expireTime)" v-if="team.expireTime" />
+        <van-cell title="创建时间" :value="formatDate(team.createTime)"/>
+        <van-cell title="过期时间" :value="formatDate(team.expireTime)" v-if="team.expireTime"/>
 
         <van-cell>
           <template #default>
             <div class="action-buttons">
-              <van-button type="primary" size="small" round @click="joinTeam(team.status, team.id)">加入队伍</van-button>
-              <van-button type="default" size="small" round plain>查看详情</van-button>
+              <van-button
+                  type="primary"
+                  size="small"
+                  round
+                  :loading="btnLoadingMap[team.id] || false"
+                  @click="joinTeam(team.status, team.id)"
+              >
+                加入队伍
+              </van-button>
+
+              <van-button
+                  type="default"
+                  size="small"
+                  round
+                  plain
+                  @click="viewTeamDetail(team.id)"
+              >
+                查看详情
+              </van-button>
             </div>
           </template>
         </van-cell>
@@ -244,6 +401,7 @@ onUnmounted(() => {
           image="search"
       />
     </van-pull-refresh>
+
     <!-- 私有队伍密码弹窗 -->
     <van-popup
         v-model:show="showPwdPopup"
@@ -284,6 +442,7 @@ onUnmounted(() => {
             round
             type="primary"
             style="flex: 1; height: 44px; font-size: 14px;"
+            :loading="btnLoadingMap[joinRequest.teamId] || false"
             @click="confirmJoinWithPwd"
         >
           确认
@@ -291,7 +450,119 @@ onUnmounted(() => {
       </div>
     </van-popup>
 
+    <!-- 创建队伍弹窗 -->
+    <van-popup
+        v-model:show="showCreatePopup"
+        round
+        position="bottom"
+        :style="{ height: '80%', paddingTop: '20px' }"
+    >
+      <div class="create-team-header">
+        <span class="create-team-title">创建队伍</span>
+        <van-icon name="cross" size="20" @click="showCreatePopup = false" />
+      </div>
 
+      <div class="create-team-form">
+        <van-form>
+          <van-cell-group inset>
+            <van-field
+                v-model="createTeamForm.name"
+                label="队伍名称"
+                placeholder="请输入队伍名称（最多20字）"
+                maxlength="20"
+                show-word-limit
+                required
+                :rules="[{ required: true, message: '请输入队伍名称' }]"
+            />
+
+            <van-field
+                v-model="createTeamForm.description"
+                label="队伍描述"
+                type="textarea"
+                placeholder="请输入队伍描述（最多512字）"
+                maxlength="512"
+                rows="3"
+                show-word-limit
+                autosize
+            />
+
+            <van-field
+                v-model.number="createTeamForm.maxNum"
+                label="最大人数"
+                type="digit"
+                placeholder="请输入最大人数（1-20）"
+                required
+                :rules="[{ required: true, message: '请输入最大人数' }]"
+            />
+
+            <van-field name="radio" label="队伍类型" required>
+              <template #input>
+                <van-radio-group v-model="createTeamForm.status" direction="horizontal">
+                  <van-radio :name="0">公开</van-radio>
+                  <van-radio :name="1">私有</van-radio>
+                </van-radio-group>
+              </template>
+            </van-field>
+
+            <van-field
+                v-if="createTeamForm.status === 1"
+                v-model="createTeamForm.password"
+                label="队伍密码"
+                type="tel"
+                placeholder="请输入6位数字密码"
+                maxlength="6"
+                inputmode="numeric"
+                required
+                :rules="[{ required: true, message: '请输入6位数字密码' }]"
+            />
+
+            <van-field
+                v-model="createTeamForm.expireTime"
+                label="过期时间"
+                placeholder="选择过期时间"
+                readonly
+                required
+                :rules="[{ required: true, message: '请选择过期时间' }]"
+                @click="showCalendar = true"
+            >
+              <template #input>
+                <div>{{ formatDateForDisplay(createTeamForm.expireTime) || '请选择过期时间' }}</div>
+              </template>
+            </van-field>
+          </van-cell-group>
+        </van-form>
+      </div>
+
+      <div class="create-team-footer">
+        <van-button
+            size="large"
+            round
+            plain
+            type="default"
+            style="flex: 1;"
+            @click="showCreatePopup = false"
+        >
+          取消
+        </van-button>
+        <van-button
+            size="large"
+            round
+            type="primary"
+            style="flex: 1;"
+            :loading="createLoading"
+            @click="createTeam"
+        >
+          创建
+        </van-button>
+      </div>
+    </van-popup>
+
+    <!-- 日历选择器 -->
+    <van-calendar
+        v-model:show="showCalendar"
+        :min-date="new Date()"
+        @confirm="onCalendarConfirm"
+    />
   </div>
 </template>
 
@@ -386,5 +657,66 @@ onUnmounted(() => {
   min-height: calc(100vh - 95px);
 }
 
+/* 创建队伍弹窗样式 */
+.create-team-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 20px 24px;
+  border-bottom: 1px solid #ebedf0;
+}
 
+.create-team-title {
+  font-size: 20px;
+  font-weight: 600;
+  color: #323233;
+}
+
+.create-team-form {
+  padding: 20px 0;
+  overflow-y: auto;
+  max-height: calc(80vh - 160px);
+}
+
+.create-team-form :deep(.van-cell) {
+  padding: 14px 16px;
+  font-size: 15px;
+}
+
+.create-team-form :deep(.van-field__label) {
+  width: 90px;
+  font-size: 15px;
+  color: #323233;
+}
+
+.create-team-form :deep(.van-field__control) {
+  font-size: 15px;
+}
+
+.create-team-form :deep(.van-field__control::placeholder) {
+  font-size: 14px;
+}
+
+.create-team-form :deep(.van-radio) {
+  margin-right: 20px;
+}
+
+.create-team-form :deep(.van-radio__label) {
+  font-size: 15px;
+  margin-left: 8px;
+}
+
+.create-team-footer {
+  display: flex;
+  gap: 16px;
+  padding: 20px 24px;
+  border-top: 1px solid #ebedf0;
+  background-color: #fff;
+}
+
+.create-team-footer .van-button {
+  height: 48px;
+  font-size: 16px;
+  font-weight: 500;
+}
 </style>
