@@ -31,7 +31,7 @@ onMounted(async () => {
     if (response.data?.data) {
       userList.value = response.data?.data;
       userList.value.forEach(user => {
-        user.tags = JSON.parse(user.tags);
+        user.tags  = JSON.parse(user.tags);
       });
     }
   } catch (error) {

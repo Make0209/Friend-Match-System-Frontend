@@ -2,7 +2,9 @@
 import {useRouter} from "vue-router";
 import {computed, onMounted, ref} from "vue";
 import myAxios from "../plugins/MyAxios.ts";
-import {showToast} from 'vant';
+import {showToast, showConfirmDialog} from 'vant';
+import {clearAuth, getUserInfo} from "../utils/auth.ts";
+import {isLogin} from "../store/login.ts";
 
 const router = useRouter()
 const toEdit = (key: string, keyName: string, currentValue: string) => {
@@ -19,8 +21,21 @@ const toEdit = (key: string, keyName: string, currentValue: string) => {
 const currentUser = ref<any>({});
 
 onMounted(async () => {
-  const res = await myAxios.get("/user/current");
-  currentUser.value = res.data?.data;
+  try {
+    // 优先从 localStorage 获取用户信息（避免重复请求）
+    const cachedUser = getUserInfo();
+    if (cachedUser) {
+      currentUser.value = cachedUser;
+    }
+
+    // 再从后端获取最新数据
+    const res = await myAxios.get("/user/current");
+    if (res.data?.code === 0) {
+      currentUser.value = res.data.data;
+    }
+  } catch (error) {
+    console.error("获取用户信息失败:", error);
+  }
 });
 
 // Use computed property that reactively updates when currentUser changes
@@ -41,24 +56,70 @@ const logoutLoading = ref(false);
 
 const logout = async () => {
   try {
+    // 弹出确认对话框
+    await showConfirmDialog({
+      title: '确认注销',
+      message: '确定要退出登录吗？',
+      confirmButtonText: '确定',
+      cancelButtonText: '取消',
+    });
+
     logoutLoading.value = true;
-    const res = await myAxios.post("/user/outLogin");
-    if (res.data?.code === 0) {
-      showToast("注销成功");
-      // 刷新页面，触发登录状态检查
-      window.location.reload();
-    } else {
-      showToast(res.data?.description || "注销失败");
+
+    // 调用后端注销接口
+    try {
+      const res = await myAxios.post("/user/outLogin");
+      if (res.data?.code === 0) {
+        // 后端注销成功
+        handleLogoutSuccess();
+      } else {
+        showToast({
+          message: res.data?.message || res.data?.description || "注销失败",
+          position: 'top'
+        });
+      }
+    } catch (error: any) {
+      // 即使后端请求失败，也要清除本地 token
+      console.error("注销请求失败:", error);
+
+      // 如果是 401 错误，说明 token 已失效，直接清除本地数据
+      if (error.response?.status === 401 || error.response?.data?.code === 40100) {
+        handleLogoutSuccess();
+      } else {
+        showToast({
+          message: "网络错误，但已清除本地登录信息",
+          position: 'top'
+        });
+        handleLogoutSuccess();
+      }
     }
   } catch (error) {
-    console.error(error);
-    showToast("网络错误");
+    // 用户取消注销
+    console.log("用户取消注销");
   } finally {
     logoutLoading.value = false;
   }
 };
 
+// 处理注销成功的逻辑
+const handleLogoutSuccess = () => {
+  // 1. 清除本地 token 和用户信息
+  clearAuth();
 
+  // 2. 更新登录状态
+  isLogin.value = false;
+
+  // 3. 提示用户
+  showToast({
+    message: '已退出登录',
+    position: 'top'
+  });
+
+  // 4. 跳转到登录页
+  setTimeout(() => {
+    router.replace('/login');
+  }, 500);
+};
 </script>
 
 <template>
@@ -103,6 +164,7 @@ const logout = async () => {
         </template>
       </van-cell>
     </van-cell-group>
+
     <!-- 注销按钮 -->
     <div class="action-area">
       <van-button
@@ -110,17 +172,23 @@ const logout = async () => {
           block
           round
           :loading="logoutLoading"
+          :disabled="logoutLoading"
           @click="logout"
           icon="replay"
       >
-        注销登录
+        {{ logoutLoading ? '注销中...' : '注销登录' }}
       </van-button>
-
     </div>
   </div>
 </template>
 
 <style scoped>
+.user-container {
+  min-height: 100vh;
+  background-color: #f5f5f5;
+  padding-bottom: 20px;
+}
+
 .avatar {
   width: 120px;
   height: 120px;
@@ -134,6 +202,14 @@ const logout = async () => {
 .user-info {
   text-align: center;
   padding: 20px;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  color: white;
+}
+
+.user-info p {
+  margin-top: 12px;
+  font-size: 14px;
+  color: rgba(255, 255, 255, 0.9);
 }
 
 .avatar:hover {
@@ -144,4 +220,9 @@ const logout = async () => {
   margin: 24px 16px;
 }
 
+:deep(.van-button--danger) {
+  height: 50px;
+  font-size: 16px;
+  font-weight: 500;
+}
 </style>

@@ -182,14 +182,11 @@ const updateTeamForm = ref({
 });
 
 // 格式化日期（给更新弹窗用）
-// 格式化日期（给更新弹窗显示用）
 const formatDateForDisplay = (dateStr: string) => {
   if (!dateStr) return '';
   const date = new Date(dateStr);
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2,'0')}-${String(date.getDate()).padStart(2,'0')}`;
 };
-
-
 
 // 打开更新弹窗并填充数据
 // 编辑按钮
@@ -206,7 +203,6 @@ const openUpdatePopup = () => {
   showUpdatePopup.value = true;
 };
 
-
 // 日历确认（更新队伍）
 const onUpdateCalendarConfirm = (date: Date) => {
   // 设置为当天 23:59:59，ISO 格式
@@ -216,8 +212,6 @@ const onUpdateCalendarConfirm = (date: Date) => {
   updateTeamForm.value.expireTime = `${year}-${month}-${day}T23:59:59`;
   showUpdateCalendar.value = false;
 };
-
-
 
 // 提交更新请求
 const submitUpdateTeam = async () => {
@@ -493,8 +487,6 @@ onMounted(async () => {
         :min-date="new Date()"
         @confirm="onUpdateCalendarConfirm"
     />
-
-
 
     <!-- 加载状态 -->
     <van-loading v-if="loading" type="spinner" size="48px" class="loading-spinner" vertical>

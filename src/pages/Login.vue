@@ -8,26 +8,59 @@ import {isLogin} from "../store/login.ts";
 const username = ref<string>('');
 const password = ref<string>('');
 const router = useRouter();
+
 showToast({
   message: '加载成功',
-  position: 'bottom'   // 可选值：'top' | 'middle' | 'bottom'
+  position: 'bottom'
 });
+
 const onSubmit = async () => {
   try {
     const response = await myAxios.post('/user/login', {
       userAccount: username.value,
       userPassword: password.value
     });
-    showToast("请求成功！");
+
     if (response.data.code === 0) {
+      const userData = response.data.data;
+
+      // 保存 token 到 localStorage
+      localStorage.setItem('token', userData.token);
+
+      // 保存用户信息到 localStorage（可选）
+      localStorage.setItem('userInfo', JSON.stringify(userData));
+
+      // 更新登录状态
       isLogin.value = true;
+
+      showToast({
+        message: '登录成功！',
+        position: 'top'
+      });
+
+      // 跳转到首页
       await router.replace('/');
     } else {
-      showToast("登录失败！账号或密码错误，请重新登录！");
+      showToast({
+        message: response.data.message || '登录失败！账号或密码错误',
+        position: 'top'
+      });
     }
-  } catch (error) {
-    showToast("请求失败！");
-    await router.replace('/login');
+  } catch (error: any) {
+    console.error('登录错误:', error);
+
+    // 处理不同的错误情况
+    if (error.response) {
+      showToast({
+        message: error.response.data?.message || '请求失败，请稍后重试',
+        position: 'top'
+      });
+    } else {
+      showToast({
+        message: '网络连接失败，请检查网络',
+        position: 'top'
+      });
+    }
   }
 };
 
